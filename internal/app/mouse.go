@@ -423,6 +423,19 @@ func (a *App) onScroll(_ *glfw.Window, _, yoff float64) {
 	p.scrollAcc -= float64(notches)
 	mods := glfwMods(a.win)
 
+	// Built-in widgets get the wheel as ↑/↓, one per notch (news turns
+	// its pages with it); they have no scrollback to move through.
+	if wb, ok := p.be.(*widgetBackend); ok && wb.inproc {
+		key := "\x1b[A"
+		if notches < 0 {
+			key = "\x1b[B"
+		}
+		for range abs(notches) {
+			wb.Write([]byte(key))
+		}
+		return
+	}
+
 	if _, _, rep := reporting(p, mods); rep {
 		btn := input.ButtonWheelUp
 		if notches < 0 {

@@ -1,8 +1,11 @@
 package widgets
 
 import (
+	"errors"
+	"reflect"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestWidth(t *testing.T) {
@@ -70,5 +73,22 @@ func TestTimeline(t *testing.T) {
 	s := timeline(hist, 2)
 	if !strings.Contains(s, "▅") || !strings.Contains(s, "▇") {
 		t.Errorf("timeline %q", s)
+	}
+}
+
+func TestNextRetry(t *testing.T) {
+	fail := errors.New("timeout")
+	var got []time.Duration
+	r := time.Duration(0)
+	for range 7 {
+		r = nextRetry(r, fail)
+		got = append(got, r)
+	}
+	want := []time.Duration{10 * time.Second, 20 * time.Second, 40 * time.Second, 80 * time.Second, 160 * time.Second, 5 * time.Minute, 5 * time.Minute}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("backoff = %v, want %v", got, want)
+	}
+	if r := nextRetry(r, nil); r != 0 {
+		t.Fatalf("after success = %v, want 0", r)
 	}
 }

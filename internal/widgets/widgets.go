@@ -196,17 +196,24 @@ func RunInProcess(ctx context.Context, name string, opts Options, out io.Writer,
 	updated := make(chan error, 1)
 	go func() {
 		var last time.Time
+		every := w.Every()
+		retry := time.Duration(0) // after a failed fetch: try again sooner
 		for {
-			if !last.IsZero() && w.Every() <= 0 {
+			if !last.IsZero() && every <= 0 && retry == 0 {
 				return // fetches once
 			}
-			if !shown.waitDue(ctx, last, w.Every()) {
+			wait := every
+			if retry > 0 && (wait <= 0 || retry < wait) {
+				wait = retry
+			}
+			if !shown.waitDue(ctx, last, wait) {
 				return
 			}
 			last = time.Now()
 			uctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 			err := w.Update(uctx)
 			cancel()
+			retry = nextRetry(retry, err)
 			select {
 			case updated <- err:
 			case <-ctx.Done():
@@ -248,6 +255,21 @@ func RunInProcess(ctx context.Context, name string, opts Options, out io.Writer,
 		}
 		dirty = true
 	}
+}
+
+// nextRetry is how soon to fetch again after Update returned err: 10s
+// after the first failure, doubling to at most 5 minutes (a widget's own
+// interval still wins if it's shorter); 0 once a fetch succeeds. A fetch
+// that fails at startup (network not up yet, a slow server) would
+// otherwise leave the widget empty until its next refresh.
+func nextRetry(prev time.Duration, err error) time.Duration {
+	if err == nil {
+		return 0
+	}
+	if prev == 0 {
+		return 10 * time.Second
+	}
+	return min(2*prev, 5*time.Minute)
 }
 
 // runTicker sends on ch every d while the widget is shown, aligned to the
