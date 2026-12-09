@@ -1,5 +1,25 @@
 # Changelog
 
+## v0.8.2 (2026-12-09)
+
+### Added
+- **Turn the news widget's pages by hand**: click the ‹ › arrows in its
+  title, scroll the wheel over it, or press ←/→ while it's focused. It
+  holds the page for a minute, then rotates again. The wheel over any
+  built-in widget arrives as ↑/↓.
+
+### Fixed
+- A widget whose fetch failed (a feed timing out while the network comes
+  up) no longer stays empty until its next refresh, 15 minutes for news:
+  it retries after 10 seconds, backing off to 5 minutes.
+- In tmux mode, attaching to a pane after a clear, or joining a pane tmux
+  had reflowed, no longer puts what's typed next rows too high.
+
+### Changed
+- The news widget fetches its feeds at once, so a slow feed doesn't hold
+  up the rest.
+- The README has a screenshot and a one-minute demo.
+
 ## v0.8.1 (2026-11-27)
 
 ### Fixed
